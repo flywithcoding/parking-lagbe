@@ -14,7 +14,7 @@ select g.id::text, g.name, g.address, g.area, g.district, g.latitude, g.longitud
        g.pay_at_garage, $11::boolean
 from garage.garages g,
      (select extensions.st_setsrid(extensions.st_makepoint($1::float8, $2::float8), 4326)::extensions.geography as geog) p
-where g.is_active and not g.is_suspended
+where g.takes_bookings
   and g.vehicle_type = $6::text
   and extensions.st_dwithin(g.geog, p.geog, $3::float8)
   and $4::timestamptz at time zone 'Asia/Dhaka' >= ($4::timestamptz at time zone 'Asia/Dhaka')::date + g.open_time

@@ -19,7 +19,7 @@ States: Not started, In progress, Partial, Done.
 | 9 | Payment | Partial | |
 | 10 | Reviews | Done | 2026-12-31 |
 | 10B | Pay at the garage | Done | 2026-12-31 |
-| 11 | Home, dashboards and notifications | Not started | |
+| 11 | Home, dashboards and notifications | In progress | |
 | 12 | Full mobile UI and speed audit | Not started | |
 | 13 | Full functional testing | Not started | |
 | 14 | Pilot with real users | Not started | |

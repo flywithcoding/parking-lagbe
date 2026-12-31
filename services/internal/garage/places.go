@@ -59,7 +59,7 @@ func (s *Store) Match(ctx context.Context, text string) (m Matches, err error) {
 	rows, err := s.DB.Query(ctx, `
 		select min(area), min(district), avg(latitude), avg(longitude), count(*)::int
 		from garage.garages
-		where is_active and not is_suspended and (area ilike '%' || $1::text or district ilike $1::text)
+		where takes_bookings and (area ilike '%' || $1::text or district ilike $1::text)
 		group by lower(area), lower(district)
 		order by bool_or(area ilike $1::text) desc, count(*) desc, 1 limit 8`, starts)
 	if err != nil {
@@ -70,7 +70,7 @@ func (s *Store) Match(ctx context.Context, text string) (m Matches, err error) {
 	}
 	if rows, err = s.DB.Query(ctx, `
 		select id::text, name, area, district from garage.garages
-		where is_active and not is_suspended and name ilike '%' || $1::text
+		where takes_bookings and name ilike '%' || $1::text
 		order by name ilike $1::text desc, name, id limit 8`, starts); err != nil {
 		return m, err
 	}
