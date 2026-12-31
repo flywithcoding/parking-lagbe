@@ -183,17 +183,32 @@ const made = execFileSync('docker', ['exec', '-i', 'supabase_db_parking-lagbe', 
     create temp table pay on commit drop as
       select p.*, gen_random_uuid() as id, b.id as booking_id, b.total_price from booking.bookings b
       join (values ('verifying', 'pending', 'pending', null, null), ('failed', 'pending', 'failed', null, null), ('held', 'pending', 'pending', 'made for the audit', null),
-                   ('booked', 'confirmed', 'paid', null, null), ('twice', 'confirmed', 'paid', null, 'accepted'), ('late', 'expired', 'paid', null, 'accepted'))
+                   ('booked', 'confirmed', 'paid', null, null), ('twice', 'confirmed', 'paid', null, 'accepted'), ('late', 'expired', 'paid', null, 'accepted'),
+                   ('earned', 'completed', 'paid', null, null), ('partly', 'old-3', 'partially_refunded', null, null))
         p(name, key, status, why, refund) on b.idempotency_key = 'audit-' || p.key where b.user_id = '${customerId}';
-    insert into payment.payments (id, booking_id, user_id, provider, amount, status, is_test, review_reason, reviewed_at)
-      select id, booking_id, '${customerId}', 'sslcommerz', total_price, status, refund is null, why, case when why is not null then now() end from pay;
+    insert into payment.payments (id, booking_id, user_id, provider, amount, status, is_test, review_reason, reviewed_at, paid_at, refunded_amount)
+      select id, booking_id, '${customerId}', 'sslcommerz', total_price, status, refund is null, why, case when why is not null then now() end,
+             case when status in ('paid', 'partially_refunded') then now() - interval '1 hour' end, case when name = 'partly' then 5000 else 0 end from pay;
     insert into payment.refunds (payment_id, amount, reason, status) select id, total_price, 'audit', refund from pay where refund is not null;
-    update booking.bookings b set paid_payment_id = pay.id from pay where b.id = pay.booking_id and pay.name = 'booked';
+    update booking.bookings b set paid_payment_id = pay.id from pay where b.id = pay.booking_id and pay.name in ('booked', 'earned');
     alter table booking.bookings enable trigger user;
     -- The old bookings are reviewed, and the newest completed one is not.
     insert into garage.reviews (booking_id, garage_id, user_id, rating, comment, created_at)
       select id, garage_id, user_id, 5 - n % 4, case when n = 0 then 'The guard showed me my space at once.\n\nThe entrance is narrow for a big car, and the ramp is dark in the evening. Everything else was good: clean, safe, and close to the northern gate of the community centre.' when n % 3 = 0 then 'Good' end, end_time + interval '1 hour'
       from (select *, substr(idempotency_key, 11)::int as n from booking.bookings where user_id = '${customerId}' and idempotency_key like 'audit-old-%') b;
+    -- More than one page for the customer, and a few for the owner.
+    delete from notify.notifications where dedupe_key like 'audit-%';
+    insert into notify.notifications (user_id, title, message, type, reference_id, is_read, dedupe_key, created_at)
+      select v.who::uuid, v.title, v.message, v.type, b.id, v.old, 'audit-' || v.type || v.who, now() - v.ago::interval
+      from (values
+        ('${customerId}', 'ends_soon', 'active', 'Your parking ends soon', 'Your time at Shahjalal Uposhahar Underground Parking Beside The Central Community Centre ends at 6:00 PM. Please leave by then.', '5 minutes', false),
+        ('${customerId}', 'booking_confirmed', 'confirmed', 'Your parking is booked', 'Shahjalal Uposhahar Underground Parking Beside The Central Community Centre, Sat, 2 Jan 2027, 2:00 PM – 4:00 PM. It is paid.', '2 hours', false),
+        ('${customerId}', 'refunded', 'late', 'Your refund was sent', '৳12,500 for Shahjalal Uposhahar Underground Parking Beside The Central Community Centre. Your bank or wallet can take some days to show it.', '3 hours', true),
+        ('${searchOwner.id}', 'owner_new_booking', 'garage-waiting', 'New booking', 'Mohammad Abdullah Al Mamun Chowdhury Rahman booked Shahjalal Uposhahar Underground Parking Beside The Central Community Centre.', '5 minutes', false),
+        ('${searchOwner.id}', 'owner_record_arrival', 'garage-unrecorded', 'Is the driver here?', 'Record it, or the space is given free.', '4 hours', true)) v(who, type, key, title, message, ago, old)
+      join booking.bookings b on b.idempotency_key = 'audit-' || case when v.key = 'late' then 'expired' else v.key end and b.user_id = '${customerId}';
+    insert into notify.notifications (user_id, title, message, type, reference_id, is_read, dedupe_key, created_at)
+      select user_id, 'How was your parking?', 'You can write a review now.', 'review', id, true, idempotency_key, end_time from booking.bookings where user_id = '${customerId}' and idempotency_key like 'audit-old-%';
     create temp table made as select 'payment-' || name as name, id from pay;
     commit;
     select name || ' ' || id from made;

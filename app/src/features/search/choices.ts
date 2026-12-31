@@ -42,6 +42,7 @@ export function useChoices() {
     view: p.view === 'map' ? ('map' as const) : ('list' as const),
     place: p.lat && p.lng && inBangladesh(position) ? { ...position, name: p.place || 'the chosen place' } : null,
     nearMe: p.near === 'me',
+    askNearMe: p.near === 'ask',
     area: readArea(p.area),
     radius: Number(radiusOptions.find((r) => r.value === p.radius)?.value ?? defaultRadius),
     period: { day: p.day, from: p.from, to: p.to } as Partial<Period>,

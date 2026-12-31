@@ -79,6 +79,11 @@ type OwnerBooking struct {
 	CanRecordPayment bool `json:"can_record_payment"`
 }
 
+const selectForOwner = `
+	select id::text, garage_id::text, garage_name, customer_name, vehicle_number, start_time, end_time,
+	       total_price::text, status, payment_status, payment_method, arrived, no_show, arrive_by, can_record_arrival, can_record_payment
+	from booking.v_booking `
+
 // The three lists of an owner: what comes next is first, and of the past what was last.
 var ownerLists = map[string]struct {
 	statuses       []string
@@ -92,10 +97,7 @@ var ownerLists = map[string]struct {
 // ForOwner lists bookings of the caller's garages, or of one of them.
 func (s *Store) ForOwner(ctx context.Context, ownerID, list, garageID, after string) (Page[OwnerBooking], error) {
 	l := ownerLists[list]
-	return page[OwnerBooking](s.DB.Query(ctx, `
-		select id::text, garage_id::text, garage_name, customer_name, vehicle_number, start_time, end_time,
-		       total_price::text, status, payment_status, payment_method, arrived, no_show, arrive_by, can_record_arrival, can_record_payment
-		from booking.v_booking
+	return page[OwnerBooking](s.DB.Query(ctx, selectForOwner+`
 		where owner_id = $1::uuid and status = any($2::text[])
 		  and ($3::text = '' or garage_id = nullif($3::text, '')::uuid)
 		  and ($4::text = '' or (start_time, id) `+l.compare+` (

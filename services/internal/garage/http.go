@@ -105,6 +105,13 @@ func Routes(s *Store, authn func(http.Handler) http.Handler, rdb *redis.Client, 
 
 	reviewRoutes(s, public, r.With(authn, auth.RequireRole("user"), platform.Limit(rdb, "review:write", platform.WritesPerUser, auth.UserID)))
 
+	r.With(authn, auth.RequireRole("admin"), platform.Limit(rdb, "admin", 4*platform.WritesPerUser, auth.UserID)).Route("/v1/admin/garages", s.adminRoutes)
+
+	r.With(authn, auth.RequireRole("owner")).Get("/v1/owner/reviews", func(w http.ResponseWriter, r *http.Request) {
+		found, err := s.LatestReviews(r.Context(), auth.UserID(r))
+		answer(w, r, 200, found, err)
+	})
+
 	// The owner's own garages.
 	r.Route("/v1/owner/garages", func(r chi.Router) {
 		r.Use(authn, auth.RequireRole("owner"))

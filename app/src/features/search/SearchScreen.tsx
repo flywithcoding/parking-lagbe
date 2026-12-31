@@ -99,12 +99,20 @@ export function SearchScreen({ back }: { back?: Href }) {
     me.start();
     setChoices({ ...nowhere, near: 'me' });
   }
-  async function askForLocation() {
-    const permission = await locationPermission();
+  function onPermission(permission: Awaited<ReturnType<typeof locationPermission>>) {
     if (permission === 'granted') return nearMe();
     setTalk(permission === 'denied' ? 'refused' : 'ask');
     openSheet('location');
   }
+  const askForLocation = async () => onPermission(await locationPermission());
+  // The home page sends people here for this, because only this page explains why it asks.
+  useEffect(() => {
+    if (!choices.askNearMe) return;
+    setChoices({ near: undefined });
+    void locationPermission().then(onPermission);
+    // Only once for each arrival, whatever else changes on this page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [choices.askNearMe]);
   function applyFilters(next: Filters, far: number) {
     const again = far !== choices.radius;
     if (again) setMyArea(null);

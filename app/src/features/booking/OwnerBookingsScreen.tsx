@@ -1,20 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
 
-import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/Message';
 import { Page } from '@/components/ui/Page';
 import { Select } from '@/components/ui/Select';
-import { StatusBadge } from '@/components/ui/StatusBadge';
-import { Txt } from '@/components/ui/Txt';
 import { useGarages } from '@/features/garage/api';
 import { keepInAddress } from '@/lib/address';
-import { formatBDT, formatDhaka } from '@/lib/format';
-import { space } from '@/theme';
 
-import { paymentText, shortId, timesOf, useOwnerBookings, type OwnerBooking, type OwnerList } from './api';
+import { useOwnerBookings, type OwnerList } from './api';
 import { BookingList } from './BookingList';
-import { OwnerButtons } from './OwnerButtons';
+import { OwnerCard } from './OwnerCard';
 import { TabRow } from './TabRow';
 
 const tabs: { value: OwnerList; label: string; empty: string }[] = [
@@ -49,46 +43,3 @@ export default function OwnerBookingsScreen() {
     </Page>
   );
 }
-
-/** The driver reads "Pay ৳90 at the garage", and the owner is the one who gets it. */
-const ownerPaymentText = (b: OwnerBooking) => (b.payment_method === 'garage' && b.payment_status === 'pending' && (b.status === 'confirmed' || b.status === 'in_progress') ? 'The driver pays you' : paymentText(b));
-
-function arrivalText(b: OwnerBooking) {
-  if (b.no_show) return 'You did not record that the driver came, so the space was given free.';
-  if (b.arrive_by) return `The space waits until ${formatDhaka(b.arrive_by, 'time')}. Press a button when the driver comes, or it is given free.`;
-  return b.arrived ? 'The driver came.' : undefined;
-}
-
-function OwnerCard({ booking: b }: { booking: OwnerBooking }) {
-  const arrival = arrivalText(b);
-  return (
-    <Card>
-      <StatusBadge status={b.status} />
-      <View>
-        <Txt variant="cardTitle" headingLevel={2} numberOfLines={2}>
-          {b.customer_name}
-        </Txt>
-        <Txt>{b.vehicle_number ?? 'No vehicle given'}</Txt>
-      </View>
-      <View>
-        <Txt variant="label">{`${formatDhaka(b.start_time, 'date')}, ${timesOf(b)}`}</Txt>
-        <Txt variant="small" color="neutralText" numberOfLines={2}>
-          {b.garage_name}
-        </Txt>
-        <Txt variant="small" color="neutralText">{`Booking ID ${shortId(b.id)}`}</Txt>
-      </View>
-      <View style={styles.row}>
-        <Txt variant="cardTitle">{formatBDT(b.total_price)}</Txt>
-        <Txt variant="small" color="neutralText">
-          {ownerPaymentText(b)}
-        </Txt>
-      </View>
-      {arrival && <Txt variant="small">{arrival}</Txt>}
-      <OwnerButtons booking={b} />
-    </Card>
-  );
-}
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-});

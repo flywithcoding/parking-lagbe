@@ -55,7 +55,7 @@ const selectGarage = `
 	       g.latitude, g.longitude, g.price_per_hour::text, g.total_spaces,
 	       greatest(g.total_spaces - booking.peak_usage(g.id, now(), now() + interval '1 second'), 0),
 	       g.vehicle_type, left(g.open_time::text, 5), left(g.close_time::text, 5), g.description,
-	       g.is_active, g.is_suspended, g.avg_rating::text, g.review_count,
+	       g.is_active, g.is_suspended or g.owner_suspended, g.avg_rating::text, g.review_count,
 	       array(select amenity_id::text from garage.garage_amenities where garage_id = g.id order by 1),
 	       (select storage_path from garage.garage_images where garage_id = g.id and is_primary),
 	       to_json(g.updated_at) #>> '{}', g.pay_at_garage, $3::boolean

@@ -297,5 +297,5 @@ func (s *Store) Details(ctx context.Context, id string, p platform.Period) (Deta
 		             where x.garage_id = g.id and a.is_active order by a.name),
 		       (select storage_path from garage.garage_images where garage_id = g.id and is_primary),
 		       $4::boolean, g.pay_at_garage
-		from garage.garages g where g.id = $1::uuid and g.is_active and not g.is_suspended`, id, p.From, p.To, !s.OnlineOff))
+		from garage.garages g where g.id = $1::uuid and g.takes_bookings`, id, p.From, p.To, !s.OnlineOff))
 }

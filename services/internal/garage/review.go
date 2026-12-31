@@ -113,6 +113,25 @@ func (s *Store) Reviews(ctx context.Context, garageID, after string) (Reviews, e
 	return out, err
 }
 
+// OwnReview is a review of one of the caller's garages.
+type OwnReview struct {
+	Review
+	GarageID   string `json:"garage_id"`
+	GarageName string `json:"garage_name"`
+}
+
+// LatestReviews are the newest of all garages of an owner, for the dashboard.
+func (s *Store) LatestReviews(ctx context.Context, ownerID string) ([]OwnReview, error) {
+	rows, err := s.DB.Query(ctx, `
+		select r.id::text, r.first_name, r.rating, r.comment, r.created_at, g.id::text, g.name
+		from garage.v_review r join garage.garages g on g.id = r.garage_id
+		where g.owner_id = $1::uuid order by r.created_at desc, r.id desc limit 3`, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[OwnReview])
+}
+
 func reviewRoutes(s *Store, public, customer chi.Router) {
 	public.Get("/v1/garages/{id}/reviews", func(w http.ResponseWriter, r *http.Request) {
 		found, err := s.Reviews(r.Context(), chi.URLParam(r, "id"), r.URL.Query().Get("after"))

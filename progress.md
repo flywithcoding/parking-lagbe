@@ -19,7 +19,7 @@ States: Not started, In progress, Partial, Done.
 | 9 | Payment | Partial | |
 | 10 | Reviews | Done | 2026-12-31 |
 | 10B | Pay at the garage | Done | 2026-12-31 |
-| 11 | Home, dashboards and notifications | Not started | |
+| 11 | Home, dashboards and notifications | Done | 2026-12-31 |
 | 12 | Full mobile UI and speed audit | Not started | |
 | 13 | Full functional testing | Not started | |
 | 14 | Pilot with real users | Not started | |
@@ -41,8 +41,12 @@ States: Not started, In progress, Partial, Done.
 | Payment gateway | SSLCommerz | Default |
 | Pay at the garage | Added as Step 10B, before Step 11. The driver pays the owner directly by cash, bKash or Nagad. | User, 2026-12-31 |
 | Pay at the garage: rules | Off until the owner turns it on for a garage. One open booking for each driver. The space is freed 30 minutes after the start unless the owner recorded the driver or the money. Online payment only after 2 no-shows in 90 days. No commission. | Default |
+| Pay at the garage: commission | None during the pilot, and nothing is built for it. Decide again after the pilot. Ideas then: a monthly fee for each garage, or a balance that the owner pays later. | User, 2026-12-31 |
 | Pay at the garage: owner's buttons | They work from 1 hour before the start until 24 hours after the end. Until then the owner can also correct a no-show, and it no longer counts. | Default |
 | Refund rules | All of the money goes back when a customer cancels before the start. A paid booking we cannot honour is always refunded in full. | User, 2026-12-31 |
+| Suspended owner or garage | Leaves the search and takes no new bookings. Bookings already made stay. | Default |
+| Earnings | A refund counts from the moment it is asked for. A month holds the payments that came in during it. Sandbox and real payments are never mixed. | Default |
+| Reminders | In the website only, not by email. Nobody is reminded who booked inside the time of the reminder. | Default |
 | Pilot payments | **Open. Needed before Step 14.** Test payments are recommended, so no real money moves. | |
 | Server and domain | **Open. Needed before Step 14.** Refunds need a fixed outgoing IP address. | |
 | Logo | A white "P" on purple, made in Step 4, until there is a real logo | Default |
@@ -65,7 +69,8 @@ States: Not started, In progress, Partial, Done.
 - Before Step 15: say whether the website opens with payment at the garage only. The user has no trade license for now. Check with SSLCommerz whether a live account needs one. Step 15 still assumes live SSLCommerz keys.
 - Payment at the garage uses default rules (Decisions). Say so if one should be different.
 - To finish Step 9, at the latest before Step 13: put the sandbox `SSLCZ_STORE_ID` and `SSLCZ_STORE_PASSWORD` into `.env` (not into the chat), and say whether Claude Code may open a tunnel, so that SSLCommerz can reach this computer for the test.
-- `parking-dev` does not have the migrations `20261231000001_booking_views.sql`, `20261231000002_payments.sql`, `20261231000003_reviews.sql` and `20261231000004_pay_at_garage.sql` yet. Say yes, and Claude Code pushes them.
+- `parking-dev` does not have the migrations `20261231000001_booking_views.sql`, `20261231000002_payments.sql`, `20261231000003_reviews.sql`, `20261231000004_pay_at_garage.sql` and `20261231000005_home_and_notifications.sql` yet. Say yes, and Claude Code pushes them.
+- Before real online payments: how and when owners get the money that was paid online, and whether there is a commission. Until then the earnings page cannot show the PRD's "Pending settlement" (19.5).
 - Step 8 uses the five defaults on rewards, billing, payment deadline, overnight parking and roles. Say so if one should be different.
 - For Step 7, on a real Android phone: location, and whether the map and the sheet react to the right gestures.
 - Before the Go services use `parking-dev`: set a long random password for each of the five `svc_` logins in its SQL editor. Not confirmed yet.
@@ -84,15 +89,16 @@ States: Not started, In progress, Partial, Done.
 - On a phone, the sheet of a garage with a photo covers its pin. `reveal()` in `GarageMap.tsx` moves the pin up by a fixed 35% of the map, and the sheet can be taller.
 - A photo that is replaced, or uploaded for a form that is never sent, stays in storage. Nothing removes it yet.
 - Seen once in WebKit, while this computer was very slow: after "Clear all" in the filters, the list was right but the address kept the old filters. It then passed 5 times out of 5. Not proven: `overlaysClosed()` stops waiting after about a second, and a closing sheet then undoes the change. Look at it in Step 12.
-- Until Step 11 reminds the owner, an owner who presses no button within 30 minutes loses a space that may be in use. The owner can correct it, but only if the space was not booked again.
+- An owner who presses no button within 30 minutes loses a space that may be in use. The reminder reaches them only while the website is open. They can correct it, but only if the space was not booked again.
 - After the owner recorded the money, a driver can still cancel before the start. The website returns nothing then, and says so.
 - Without SSLCommerz keys, the search still lists garages that take only online payment. Their page says that they cannot be booked.
 - WebKit crashes on this computer when another browser test runs beside it. Run it alone, with `--workers=1`.
 - A review cannot be changed or deleted in the website. The PRD does not ask for it. An admin can delete one in the database, and the rating follows.
 - SSLCommerz takes ৳10 to ৳500,000. A booking outside that cannot be paid, and a garage may charge less than ৳10 an hour.
 - Built from SSLCommerz's own libraries and general knowledge, not yet seen from the sandbox: the answers to a refund and to a question about a refund, and whether it accepts "Not given" as the phone number of someone without one.
-- A payment with a wrong amount or a risk mark, and a refund that was refused or whose answer was lost, wait for a person. Nobody is told except by the log of payment-service and `payment.v_needs_person` (README).
-- The owner's bookings refresh every 30 seconds. Only customers get a push.
+- A payment with a wrong amount or a risk mark, and a refund that was refused or whose answer was lost, wait for a person. Nobody is told except by the log of payment-service, `payment.v_needs_person` and `GET /v1/admin/payments` (README).
+- Owners get a push only with a notification. Other changes show within 30 seconds.
+- Building all service images at once can use up the memory of Docker on this computer until it hangs. Build them one at a time: `COMPOSE_PARALLEL_LIMIT=1`, or `docker compose build <service>`.
 - Someone who is signed in on another device after "sign out on all devices" can use the API until their access token runs out, at most an hour. The same goes for a suspended account.
 
 ## Log
@@ -126,6 +132,32 @@ Entry format
 **For the next step**
 - Anything the next session must know, or "Nothing"
 -->
+
+### Step 11: Home, dashboards and notifications (2026-12-31) - Done
+
+Steps 7 and 9 are still Partial. The user chose to go on.
+
+**Done**
+- 11.1 notification-service (`services/internal/notification/`), and migration `20261231000005_home_and_notifications.sql`
+- 11.2 Notifications for customers and owners (`app/src/features/notification/`), the dot on the tab, and one live connection for the whole website (`app/src/lib/useLive.ts`). Owners open them with the bell on the dashboard. New page for one booking of an owner, which messages open
+- 11.3 Emails over SMTP, written to the log while there is no service. Tried 8 times in about 2 hours
+- 11.4 Reminders, safe with several copies running
+- 11.5 Customer home (`app/src/features/home/HomeScreen.tsx`)
+- 11.6 Owner dashboard, and earnings with two sums that are never added up
+- 11.7 `/v1/admin/...` for accounts, garages and payments (README). Changes are recorded, reading is not
+
+**Checks** (local database, services in Docker with two copies of notification-service, production build)
+- Passed: all 40 Go tests, none skipped, and `go vet`. They cover: the same event twice gives one notification and one email; two copies send each reminder once; earnings equal a hand-made sum with a refund; no phone or email of a customer in what an owner gets; the garages of a suspended owner leave the search
+- Passed: quick audit of both home pages, earnings and notifications, full and empty, in Chromium and WebKit. It found one jump on the home page of a new customer, now fixed. Looked at by eye: 320, 390 and 1366 px, Chromium
+- Passed: all 110 browser tests in Chromium, and 53 in WebKit (home, garage payment, tabs, booking, review, account). Two tests were changed: a link name that became ambiguous, and a new test that other tests disturbed
+- Passed: `tsc`, `expo lint`, `expo install --check`. First page 495 KB of JavaScript (was 490, limit 550)
+- Not run: a real email, a real phone, payment, search and garage form tests in WebKit, `go test -race` (no C compiler here), CI (not pushed), the migration on `parking-dev`
+
+**Different from the guide**
+- Browser push is not in the plan, so reminders need an open website
+
+**For the next step**
+- While checking permissions, a wrong command suspended all 908 garages of the local test database. All were put back as they were, from the database's own old row versions. Test permissions only with the services' own logins, in Go tests
 
 ### Step 10B: Pay at the garage (2026-12-31) - Done
 

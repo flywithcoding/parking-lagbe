@@ -196,6 +196,62 @@ export function useOwnerBookings(list: OwnerList, garage: string) {
     initialPageParam: '',
     queryFn: ({ pageParam, signal }) => api<Part<OwnerBooking>>(`/v1/owner/bookings?${new URLSearchParams({ list, garage_id: garage, after: pageParam })}`, { signal }),
     getNextPageParam: nextPart,
-    refetchInterval: 30_000, // owners get no push
+    refetchInterval: 30_000, // owners get a push only for some changes
+  });
+}
+
+/** What the home page of a customer says about their bookings. */
+export type Summary = {
+  /** Booked, now or later. */
+  active: number;
+  unpaid: number;
+  completed: number;
+  to_review: number;
+  /** At most two. What needs the customer is first. */
+  next: Booking[];
+  /** The last one that can still get a review, or nothing. */
+  review: Booking[];
+};
+
+/** Only for customers. Guests and others have no bookings to ask for. */
+export function useSummary() {
+  const session = useSession();
+  const user = session.status === 'user' ? session.id : undefined;
+  return useQuery({
+    queryKey: ['bookings', user, 'summary'],
+    enabled: session.status === 'user' && session.role === 'user',
+    queryFn: ({ signal }) => api<Summary>('/v1/bookings/summary', { signal }),
+  });
+}
+
+export type OwnerSummary = {
+  /** Without those that nobody paid for. */
+  total: number;
+  upcoming: number;
+  active: number;
+  completed: number;
+  to_record: number;
+  /** At most five. The driver pays at the garage, and there is a button to press. */
+  needs: OwnerBooking[];
+  next: OwnerBooking[];
+};
+
+export function useOwnerSummary() {
+  const user = useUserId();
+  return useQuery({
+    queryKey: ['bookings', user, 'owner', 'summary'],
+    enabled: !!user,
+    queryFn: ({ signal }) => api<OwnerSummary>('/v1/owner/bookings/summary', { signal }),
+    refetchInterval: 30_000, // a button starts to work at a moment that no push announces
+  });
+}
+
+export function useOwnerBooking(id: string) {
+  const user = useUserId();
+  return useQuery({
+    queryKey: ['bookings', user, 'owner', 'one', id],
+    enabled: !!user,
+    queryFn: ({ signal }) => api<OwnerBooking>(`/v1/owner/bookings/${encodeURIComponent(id)}`, { signal }),
+    refetchInterval: 30_000,
   });
 }

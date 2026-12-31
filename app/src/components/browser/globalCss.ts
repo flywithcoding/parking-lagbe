@@ -18,6 +18,8 @@ input, select, textarea { font-size: 16px; scroll-margin: ${space.xxl}px 0 72px;
 [data-page][data-page] { width: 100%; max-width: ${contentWidth}px; margin: 0 auto; padding: ${space.lg}px; }
 [data-only=desktop][data-only] { display: none; }
 [data-grid][data-grid] { display: grid; grid-template-columns: minmax(0, 1fr); gap: ${space.lg}px; align-items: start; }
+[data-numbers][data-numbers] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: ${space.sm}px; }
+${tablet} { [data-numbers][data-numbers] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: ${space.lg}px; } }
 ${tablet} { [data-page][data-page] { padding: ${space.xl}px; } [data-grid][data-grid] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 ${desktop} {
   [data-only=desktop][data-only] { display: flex; }
