@@ -41,6 +41,7 @@ States: Not started, In progress, Partial, Done.
 | Payment gateway | SSLCommerz | Default |
 | Pay at the garage | Added as Step 10B, before Step 11. The driver pays the owner directly by cash, bKash or Nagad. | User, 2026-12-31 |
 | Pay at the garage: rules | Off until the owner turns it on for a garage. One open booking for each driver. The space is freed 30 minutes after the start unless the owner recorded the driver or the money. Online payment only after 2 no-shows in 90 days. No commission. | Default |
+| Pay at the garage: commission | None during the pilot, and nothing is built for it. Decide again after the pilot. Ideas then: a monthly fee for each garage, or a balance that the owner pays later. | User, 2026-12-31 |
 | Pay at the garage: owner's buttons | They work from 1 hour before the start until 24 hours after the end. Until then the owner can also correct a no-show, and it no longer counts. | Default |
 | Refund rules | All of the money goes back when a customer cancels before the start. A paid booking we cannot honour is always refunded in full. | User, 2026-12-31 |
 | Suspended owner or garage | Leaves the search and takes no new bookings. Bookings already made stay. | Default |
