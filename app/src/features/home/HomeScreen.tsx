@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/browser/Icon';
@@ -105,13 +105,14 @@ export default function HomeScreen() {
         <>
           {isCustomer && summary.data && <Mine summary={summary.data} />}
           {isCustomer && !summary.data && summary.error && <ErrorState title="Unable to load your bookings" text={errorText(summary.error)} onRetry={summary.refetch} />}
-          <Garages place={mine ? { ...mine, name: '' } : at} period={period} all={`/map?${search}` as Href} />
-          {isCustomer && (
-            <Rows>
-              <ListRow icon="calendar" label="Booking history" href={'/bookings' as Href} />
-              <ListRow icon="user" label="Profile and settings" href="/profile" />
-            </Rows>
-          )}
+          <Garages place={mine ? { ...mine, name: '' } : at} period={period} all={`/map?${search}` as Href}>
+            {isCustomer && (
+              <Rows>
+                <ListRow icon="calendar" label="Booking history" href={'/bookings' as Href} />
+                <ListRow icon="user" label="Profile and settings" href="/profile" />
+              </Rows>
+            )}
+          </Garages>
         </>
       )}
       <PlaceSheet
@@ -165,12 +166,21 @@ function Mine({ summary: s }: { summary: Summary }) {
   );
 }
 
-/** `place` without a name is where the person is. */
-function Garages({ place, period, all }: { place: Place; period: Period | null; all: Href }) {
+type GaragesProps = { place: Place; period: Period | null; all: Href; children: ReactNode };
+
+/** `place` without a name is where the person is. The children come after the garages, once those are here, so they never jump. */
+function Garages({ place, period, all, children }: GaragesProps) {
   const { data, error, refetch, isPlaceholderData } = useSearch({ ...place, radius: defaultRadius }, place, period, noFilters);
   const where = place.name || 'you';
   if (!data) {
-    if (error) return <ErrorState title="Unable to load garages" text={errorText(error)} onRetry={refetch} />;
+    if (error) {
+      return (
+        <>
+          <ErrorState title="Unable to load garages" text={errorText(error)} onRetry={refetch} />
+          {children}
+        </>
+      );
+    }
     return (
       <Loading label="Looking for garages">
         <View {...attributes({ grid: '' })}>
@@ -180,7 +190,14 @@ function Garages({ place, period, all }: { place: Place; period: Period | null; 
       </Loading>
     );
   }
-  if (!period || !data.total) return <EmptyState icon="map-pin" title={`No garages near ${where} yet`} text="Try another place." action={{ label: 'See the map', href: all }} />;
+  if (!period || !data.total) {
+    return (
+      <>
+        <EmptyState icon="map-pin" title={`No garages near ${where} yet`} text="Try another place." action={{ label: 'See the map', href: all }} />
+        {children}
+      </>
+    );
+  }
   const from = place.name || undefined;
   return (
     <View style={[styles.garages, isPlaceholderData && styles.old, changeMotion]}>
@@ -203,6 +220,7 @@ function Garages({ place, period, all }: { place: Place; period: Period | null; 
         </View>
         {data.total > nearby && <Button label={`See all ${data.total} garages`} variant="secondary" full href={all} />}
       </Section>
+      {children}
     </View>
   );
 }

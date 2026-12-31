@@ -19,7 +19,7 @@ test('a guest searches from the home page', async ({ page }) => {
   await page.goto('/');
   await expect(heading(page, 'Garages near Dhaka')).toBeVisible();
   await page.getByRole('button', { name: 'Search near Dhaka. Change the place' }).click();
-  await page.getByRole('dialog').getByRole('textbox').or(page.getByRole('dialog').getByRole('combobox')).first().fill('Ambarkhana');
+  await page.getByLabel('Area, address or garage').fill('Ambarkhana');
   await page.getByRole('dialog').getByText('Ambarkhana', { exact: true }).first().click();
   await expect(heading(page, 'Garages near Ambarkhana')).toBeVisible();
   await expect(heading(page, 'Recommended parking')).toBeVisible();

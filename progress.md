@@ -19,7 +19,7 @@ States: Not started, In progress, Partial, Done.
 | 9 | Payment | Partial | |
 | 10 | Reviews | Done | 2026-12-31 |
 | 10B | Pay at the garage | Done | 2026-12-31 |
-| 11 | Home, dashboards and notifications | Partial | |
+| 11 | Home, dashboards and notifications | Done | 2026-12-31 |
 | 12 | Full mobile UI and speed audit | Not started | |
 | 13 | Full functional testing | Not started | |
 | 14 | Pilot with real users | Not started | |
@@ -132,9 +132,9 @@ Entry format
 - Anything the next session must know, or "Nothing"
 -->
 
-### Step 11: Home, dashboards and notifications (2026-12-31) - Partial
+### Step 11: Home, dashboards and notifications (2026-12-31) - Done
 
-All of it is built. The browser tests and the audit have not run, because Docker hung on this computer. Steps 7 and 9 are still Partial; the user chose to go on.
+Steps 7 and 9 are still Partial. The user chose to go on.
 
 **Done**
 - 11.1 notification-service (`services/internal/notification/`), and migration `20261231000005_home_and_notifications.sql`
@@ -145,19 +145,18 @@ All of it is built. The browser tests and the audit have not run, because Docker
 - 11.6 Owner dashboard, and earnings with two sums that are never added up
 - 11.7 `/v1/admin/...` for accounts, garages and payments (README). Changes are recorded, reading is not
 
-**Checks**
-- Passed, in Go against the local database: the same event twice gives one notification and one email; two copies send each reminder once; earnings equal a hand-made sum with a refund; no phone or email of a customer in what an owner gets; the garages of a suspended owner leave the search
-- Passed: `go vet`, `tsc`, `expo lint`. First page 497 KB of JavaScript (was 490, limit 550)
-- Looked at by eye, with made-up answers at 390 px: home, dashboard, earnings, notifications. This is not the audit
-- Not run, because Docker hung: the whole Go suite with the new code, and `TestOwnerDashboard` again after the home page got 2 next bookings, not 3
-- Not run, same reason: the new browser tests (`home.spec.ts`, one in `garagepay.spec.ts`), the older ones, the quick audit, and the new test data in `make-accounts.mjs`
-- Not run: a real email, a real phone, `go test -race`, CI (not pushed), the migration on `parking-dev`
+**Checks** (local database, services in Docker with two copies of notification-service, production build)
+- Passed: all 40 Go tests, none skipped, and `go vet`. They cover: the same event twice gives one notification and one email; two copies send each reminder once; earnings equal a hand-made sum with a refund; no phone or email of a customer in what an owner gets; the garages of a suspended owner leave the search
+- Passed: quick audit of both home pages, earnings and notifications, full and empty, in Chromium and WebKit. It found one jump on the home page of a new customer, now fixed. Looked at by eye: 320, 390 and 1366 px, Chromium
+- Passed: all 110 browser tests in Chromium, and 53 in WebKit (home, garage payment, tabs, booking, review, account). Two tests were changed: a link name that became ambiguous, and a new test that other tests disturbed
+- Passed: `tsc`, `expo lint`, `expo install --check`. First page 495 KB of JavaScript (was 490, limit 550)
+- Not run: a real email, a real phone, payment, search and garage form tests in WebKit, `go test -race` (no C compiler here), CI (not pushed), the migration on `parking-dev`
 
 **Different from the guide**
 - Browser push is not in the plan, so reminders need an open website
 
 **For the next step**
-- Finish the checks above first. While checking permissions, a wrong command suspended all 908 garages of the local test database. All were put back as they were, from the database's own old row versions. Test permissions only with the services' own logins, in Go tests
+- While checking permissions, a wrong command suspended all 908 garages of the local test database. All were put back as they were, from the database's own old row versions. Test permissions only with the services' own logins, in Go tests
 
 ### Step 10B: Pay at the garage (2026-12-31) - Done
 

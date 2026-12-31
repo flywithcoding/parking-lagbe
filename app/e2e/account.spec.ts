@@ -345,7 +345,7 @@ test('profile, vehicles and password, and nothing stays for the next person', as
   await signIn(page, email);
   await pathIs(page, '/');
 
-  await page.getByRole('link', { name: 'Profile' }).click();
+  await page.getByRole('link', { name: 'Profile', exact: true }).click();
   await page.getByRole('link', { name: 'Edit profile' }).click();
   await field(page, 'Full name').fill('Rahima Khatun');
   await field(page, 'Mobile number (optional)').fill('12345');
@@ -407,7 +407,7 @@ test('profile, vehicles and password, and nothing stays for the next person', as
       if (document.body.innerText.includes('Rahima')) (window as unknown as { sawName: (n: string) => void }).sawName('Rahima');
     }).observe(document.body, { childList: true, subtree: true });
   });
-  await page.getByRole('link', { name: 'Profile' }).click();
+  await page.getByRole('link', { name: 'Profile', exact: true }).click();
   await expect(page.getByText('Web Tester')).toBeVisible();
   expect(names).toEqual([]);
 });

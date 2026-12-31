@@ -131,11 +131,10 @@ test('both hear of a booking while the website is open, and the owner records it
   await expect(link(theirs, /^Notifications/)).toBeVisible();
   await theirs.waitForTimeout(1500); // for its connection
 
-  const before = await call(testOwner, '/v1/owner/earnings');
   const b = await book(me, g);
   // Without the push the pages ask only once a minute.
   await expect(link(page, 'Notifications, unread')).toBeVisible({ timeout: 15_000 });
-  await expect(link(theirs, 'Notifications, 1 unread')).toBeVisible({ timeout: 15_000 });
+  await expect(link(theirs, /^Notifications, \d+ unread$/)).toBeVisible({ timeout: 15_000 });
   await expect(link(theirs, 'Dashboard, unread')).toBeVisible();
 
   await link(page, 'Notifications, unread').click();
@@ -146,11 +145,13 @@ test('both hear of a booking while the website is open, and the owner records it
   await page.goBack();
   await expect(link(page, /^Notifications$/)).toBeVisible(); // opening it was reading it
 
-  await link(theirs, 'Notifications, 1 unread').click();
-  await expect(link(theirs, /New booking Unread/)).toContainText(g.name);
+  // Other tests book with this owner at the same time, so only the message about this garage counts.
+  await link(theirs, /^Notifications, \d+ unread$/).click();
+  const message = link(theirs, /^New booking/).filter({ hasText: g.name });
+  await expect(message.getByRole('img', { name: 'Unread' })).toBeVisible({ timeout: 15_000 });
   await button(theirs, 'Mark all as read').click();
-  await expect(theirs.getByRole('img', { name: 'Unread' })).toHaveCount(0);
-  await link(theirs, /^New booking/).first().click();
+  await expect(message.getByRole('img', { name: 'Unread' })).toHaveCount(0);
+  await message.click();
   await title(theirs, 'Booking');
   expect(new URL(theirs.url()).pathname).toBe(`/owner/bookings/${b.id}`);
   await expect(text(theirs, 'The driver pays you')).toBeVisible();
@@ -162,9 +163,8 @@ test('both hear of a booking while the website is open, and the owner records it
   await card.getByRole('button', { name: /^Payment received from / }).click();
   await theirs.getByRole('button', { name: 'Yes, I received ৳45.50' }).click();
   await expect(card).toHaveCount(0, { timeout: 15_000 });
-  const after = await call(testOwner, '/v1/owner/earnings');
-  expect((Number(after.at_garage) - Number(before.at_garage)).toFixed(2)).toBe('45.50');
-  expect(after.online).toBe(before.online);
+  const { garages } = await call(testOwner, '/v1/owner/earnings');
+  expect(garages.find((e: { garage_id: string }) => e.garage_id === g.id)).toMatchObject({ at_garage: '45.50', garage_payments: 1, online: '0.00', online_payments: 0 });
   await theirs.context().close();
 });
 
