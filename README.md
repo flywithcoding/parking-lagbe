@@ -92,6 +92,24 @@ notification-service writes the messages about bookings, reminds people, and sen
 select * from notify.emails where status = 'failed' order by created_at;
 ```
 
+## Admins
+
+There are no admin pages yet, only addresses of the API. Nobody can sign up as an admin. Make the first one in the SQL editor, from an account that exists, and sign in again:
+
+```sql
+update account.profiles set role = 'admin' where id = (select id from auth.users where email = '...');
+```
+
+| Address | What it does |
+| --- | --- |
+| `GET /v1/admin/accounts?q=` | People by name, email address or phone number. 50 at a time, `&after=<last id>` for more |
+| `POST /v1/admin/accounts/{id}/suspend` | With `{"reason":"..."}`. The person cannot sign in again, and an owner's garages leave the search. `/restore` undoes it |
+| `GET /v1/admin/garages?q=` | Garages by name, place or owner |
+| `POST /v1/admin/garages/{id}/suspend` | With `{"reason":"..."}`. Bookings that exist stay. `/restore` undoes it |
+| `GET /v1/admin/payments` | The payments that need a person |
+
+Every change is recorded: `select * from account.admin_actions order by id desc;`
+
 ## Deployment
 
 Vercel builds the website from `app/`: a merge to `main` updates the live site, and other branches get a preview address. Settings are in [app/vercel.json](app/vercel.json), and [app/api/index.js](app/api/index.js) starts the web server there. The Go services do not run on Vercel. GitHub Actions checks every pull request and every change on `main`. Vercel does not wait for those checks, so `main` must require them.

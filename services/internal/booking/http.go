@@ -73,6 +73,10 @@ func Routes(s *Store, authn func(http.Handler) http.Handler, rdb *redis.Client) 
 			p, err := s.Mine(r.Context(), auth.UserID(r), q.Get("status"), q.Get("after"))
 			answer(w, r, p, err)
 		})
+		r.Get("/summary", func(w http.ResponseWriter, r *http.Request) {
+			v, err := s.Summary(r.Context(), auth.UserID(r))
+			answer(w, r, v, err)
+		})
 		r.Get("/quote", func(w http.ResponseWriter, r *http.Request) {
 			p, bad := platform.ReadPeriod(r.URL.Query(), time.Now())
 			if bad != nil {
@@ -153,7 +157,20 @@ func Routes(s *Store, authn func(http.Handler) http.Handler, rdb *redis.Client) 
 		})
 	}
 
-	r.With(authn, auth.RequireRole("owner")).Get("/v1/owner/bookings", func(w http.ResponseWriter, r *http.Request) {
+	owner := r.With(authn, auth.RequireRole("owner"))
+	owner.Get("/v1/owner/bookings/summary", func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.OwnerSummary(r.Context(), auth.UserID(r))
+		answer(w, r, v, err)
+	})
+	owner.Get("/v1/owner/bookings/{id}", func(w http.ResponseWriter, r *http.Request) {
+		b, err := s.OneForOwner(r.Context(), auth.UserID(r), chi.URLParam(r, "id"))
+		if err != nil {
+			platform.Fail(w, r, err, problemsOfOne)
+			return
+		}
+		platform.WriteJSON(w, 200, b)
+	})
+	owner.Get("/v1/owner/bookings", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		if _, known := ownerLists[q.Get("list")]; !known {
 			invalidInput.Write(w)

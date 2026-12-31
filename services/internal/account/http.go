@@ -48,6 +48,8 @@ func Routes(s *Store, authn func(http.Handler) http.Handler, rdb *redis.Client) 
 		})
 	})
 
+	r.With(authn, auth.RequireRole("admin"), platform.Limit(rdb, "admin", 4*platform.WritesPerUser, auth.UserID)).Route("/v1/admin/accounts", s.adminRoutes)
+
 	r.Route("/v1/vehicles", func(r chi.Router) {
 		r.Use(authn, auth.RequireRole("user"))
 		r.Get("/", func(w http.ResponseWriter, r *http.Request) {

@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/redis/go-redis/v9"
 
+	"parkinglagbe/internal/admin"
 	"parkinglagbe/internal/auth"
 	"parkinglagbe/internal/platform"
 )
@@ -25,6 +26,18 @@ var (
 
 func Routes(s *Service, authn func(http.Handler) http.Handler, rdb *redis.Client) http.Handler {
 	r := platform.NewRouter()
+	r.With(authn, auth.RequireRole("owner")).Get("/v1/owner/earnings", func(w http.ResponseWriter, r *http.Request) {
+		e, err := s.Earnings(r.Context(), auth.UserID(r))
+		if err != nil {
+			platform.Fail(w, r, err, problems)
+			return
+		}
+		platform.WriteJSON(w, 200, e)
+	})
+	r.With(authn, auth.RequireRole("admin")).Get("/v1/admin/payments", func(w http.ResponseWriter, r *http.Request) {
+		found, err := s.NeedPerson(r.Context())
+		admin.Answer(w, r, found, err)
+	})
 	r.Route("/v1/payments", func(r chi.Router) {
 		// The gateway calls this one, and anybody else can too. So nothing in it is believed.
 		r.With(platform.LimitReads(rdb, "payment:ipn")).Post("/ipn/sslcommerz", func(w http.ResponseWriter, r *http.Request) {
