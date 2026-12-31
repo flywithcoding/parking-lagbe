@@ -43,7 +43,7 @@ jobs:
           npx --yes supabase@3.8.0 start -x studio,postgres-meta,logflare,vector,imgproxy,edge-runtime,supavisor
           npx --yes supabase@3.8.0 db reset
           cp .env.example .env
-          docker compose up -d --build gateway redis account garage booking payment
+          docker compose up -d --build gateway redis account garage booking payment notification
           key="$(npx --yes supabase@3.8.0 status -o json | jq -er .PUBLISHABLE_KEY)"
           sed "s#^EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=.*#EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key#" app/.env.example > app/.env.local
       - run: npx expo export -p web
@@ -64,7 +64,7 @@ jobs:
           npx expo serve --port 8090 &
           curl -sf --retry 30 --retry-connrefused --retry-delay 1 -o /dev/null "$WEB_URL"
           # 401 means that the gateway has found the service.
-          for path in me owner/garages owner/bookings payments; do
+          for path in me owner/garages owner/bookings payments notifications; do
             timeout 60 sh -c 'until [ "$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:8000/v1/$0")" = 401 ]; do sleep 1; done' "$path"
           done
           node e2e/make-accounts.mjs

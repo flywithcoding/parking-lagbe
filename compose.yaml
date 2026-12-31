@@ -40,7 +40,7 @@ services:
       DATABASE_URL: ${ACCOUNT_DATABASE_URL}
     labels:
       - traefik.enable=true
-      - traefik.http.routers.account.rule=Path(`/v1/me`) || PathPrefix(`/v1/vehicles`)
+      - traefik.http.routers.account.rule=Path(`/v1/me`) || PathPrefix(`/v1/vehicles`) || PathPrefix(`/v1/admin/accounts`)
       - traefik.http.routers.account.middlewares=cors
       - traefik.http.services.account.loadbalancer.server.port=8080
       - traefik.http.services.account.loadbalancer.healthcheck.path=/healthz
@@ -57,7 +57,7 @@ services:
       ONLINE_PAYMENT: ${SSLCZ_STORE_ID:+${SSLCZ_STORE_PASSWORD:+on}}
     labels:
       - traefik.enable=true
-      - traefik.http.routers.garage.rule=PathPrefix(`/v1/owner/garages`) || PathPrefix(`/v1/garages`) || PathPrefix(`/v1/places`) || Path(`/v1/amenities`)
+      - traefik.http.routers.garage.rule=PathPrefix(`/v1/owner/garages`) || Path(`/v1/owner/reviews`) || PathPrefix(`/v1/admin/garages`) || PathPrefix(`/v1/garages`) || PathPrefix(`/v1/places`) || Path(`/v1/amenities`)
       - traefik.http.routers.garage.middlewares=cors
       # One address under booking-service's prefix. The higher priority is asked first.
       - traefik.http.routers.review.rule=PathRegexp(`^/v1/bookings/[^/]+/review$$`)
@@ -97,13 +97,31 @@ services:
       WEB_URL: ${WEB_URL:-http://localhost:8081}
     labels:
       - traefik.enable=true
-      - traefik.http.routers.payment.rule=PathPrefix(`/v1/payments`)
+      - traefik.http.routers.payment.rule=PathPrefix(`/v1/payments`) || Path(`/v1/owner/earnings`) || Path(`/v1/admin/payments`)
       - traefik.http.routers.payment.middlewares=cors
       - traefik.http.services.payment.loadbalancer.server.port=8080
       - traefik.http.services.payment.loadbalancer.healthcheck.path=/healthz
       - traefik.http.services.payment.loadbalancer.healthcheck.interval=5s
 
-  # notification follows the same pattern
+  notification:
+    <<: *service
+    build: { context: ./services, args: { SERVICE: notification } }
+    environment:
+      <<: *env
+      DATABASE_URL: ${NOTIFICATION_DATABASE_URL}
+      WEB_URL: ${WEB_URL:-http://localhost:8081}
+      # Without an address, emails are only written to the log.
+      SMTP_ADDR: ${SMTP_ADDR:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.notification.rule=PathPrefix(`/v1/notifications`)
+      - traefik.http.routers.notification.middlewares=cors
+      - traefik.http.services.notification.loadbalancer.server.port=8080
+      - traefik.http.services.notification.loadbalancer.healthcheck.path=/healthz
+      - traefik.http.services.notification.loadbalancer.healthcheck.interval=5s
 
 volumes:
   redis:

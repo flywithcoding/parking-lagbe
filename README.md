@@ -84,6 +84,14 @@ select * from payment.v_needs_person order by created_at;
   - The refund is there: `update payment.refunds set status = 'accepted', gateway_reference = '<its refund_ref_id>' where payment_id = '...';`
   - It is not there: `update payment.refunds set status = 'waiting' where payment_id = '...';` sends it again.
 
+## Notifications and emails
+
+notification-service writes the messages about bookings, reminds people, and sends the emails. While `SMTP_ADDR` is empty in `.env`, an email is only a line in its log. To send them, fill the four settings at the end of `.env.example` with those of any email service, and run `docker compose up -d` again. An email that fails is tried for about two hours. The ones that never went out:
+
+```sql
+select * from notify.emails where status = 'failed' order by created_at;
+```
+
 ## Deployment
 
 Vercel builds the website from `app/`: a merge to `main` updates the live site, and other branches get a preview address. Settings are in [app/vercel.json](app/vercel.json), and [app/api/index.js](app/api/index.js) starts the web server there. The Go services do not run on Vercel. GitHub Actions checks every pull request and every change on `main`. Vercel does not wait for those checks, so `main` must require them.

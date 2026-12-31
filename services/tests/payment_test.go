@@ -116,6 +116,7 @@ type payer struct {
 	gate     *fakeGateway
 	s        *payment.Service
 	bookings *booking.Store
+	authn    func(http.Handler) http.Handler
 	h        http.Handler
 	call     func(token, method, path, body string) (int, map[string]any, string)
 	ana, bob string // tokens
@@ -140,7 +141,7 @@ func newPayer(t *testing.T) *payer {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := &payer{T: t, adm: open(t, "postgres"), gate: newFakeGateway(t), log: &lockedBuffer{}}
+	p := &payer{T: t, authn: authn, adm: open(t, "postgres"), gate: newFakeGateway(t), log: &lockedBuffer{}}
 	old := slog.Default()
 	slog.SetDefault(slog.New(slog.NewJSONHandler(p.log, nil)))
 	p.s = &payment.Service{DB: open(t, "svc_payment"), Gateway: payment.NewSSLCommerz(p.gate.URL, "store", storePassword), API: "http://api.test", Web: "http://web.test"}
