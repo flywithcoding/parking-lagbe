@@ -111,6 +111,63 @@ test('book, park, be recorded, and write a review', async ({ page, browser, brow
   expect(sql(`select count(*) from payment.payments where booking_id = '${id}'`)).toBe('0');
 });
 
+test('both hear of a booking while the website is open, and the owner records it from the dashboard', async ({ page, browser, browserName }) => {
+  test.setTimeout(60_000);
+  const me = garagePayer(browserName);
+  const g = await garage();
+  const link = (p: Page, name: string | RegExp) => p.getByRole('link', { name }).filter({ visible: true });
+  const connected = (p: Page) => p.waitForEvent('websocket').then((socket) => socket.waitForEvent('framereceived', { predicate: (f) => String(f.payload).includes('"status":"ok"') }));
+
+  // Everything from before is read, so that a dot can only come from the new booking.
+  for (const as of [me, testOwner]) {
+    const [last] = (await call(as, '/v1/notifications')).notifications;
+    if (last) await call(as, '/v1/notifications/read', { method: 'POST', body: { last: last.id } });
+  }
+  const mine = connected(page);
+  await page.goto('/');
+  await mine;
+  await expect(link(page, /^Notifications$/)).toBeVisible();
+  const theirs = await asOwner(browser, '/owner');
+  await expect(link(theirs, /^Notifications/)).toBeVisible();
+  await theirs.waitForTimeout(1500); // for its connection
+
+  const before = await call(testOwner, '/v1/owner/earnings');
+  const b = await book(me, g);
+  // Without the push the pages ask only once a minute.
+  await expect(link(page, 'Notifications, unread')).toBeVisible({ timeout: 15_000 });
+  await expect(link(theirs, 'Notifications, 1 unread')).toBeVisible({ timeout: 15_000 });
+  await expect(link(theirs, 'Dashboard, unread')).toBeVisible();
+
+  await link(page, 'Notifications, unread').click();
+  await title(page, 'Notifications');
+  await link(page, /Your parking is booked Unread/).first().click();
+  await title(page, 'Your space is booked');
+  expect(new URL(page.url()).pathname).toBe(`/bookings/${b.id}`);
+  await page.goBack();
+  await expect(link(page, /^Notifications$/)).toBeVisible(); // opening it was reading it
+
+  await link(theirs, 'Notifications, 1 unread').click();
+  await expect(link(theirs, /New booking Unread/)).toContainText(g.name);
+  await button(theirs, 'Mark all as read').click();
+  await expect(theirs.getByRole('img', { name: 'Unread' })).toHaveCount(0);
+  await link(theirs, /^New booking/).first().click();
+  await title(theirs, 'Booking');
+  expect(new URL(theirs.url()).pathname).toBe(`/owner/bookings/${b.id}`);
+  await expect(text(theirs, 'The driver pays you')).toBeVisible();
+
+  started({ id: b.id, name: g.name }, '10 minutes');
+  await theirs.goto('/owner');
+  await expect(theirs.getByRole('heading', { name: 'Needs you now' }).filter({ visible: true })).toBeVisible();
+  const card = theirs.locator('[data-grid] > div').filter({ hasText: g.name });
+  await card.getByRole('button', { name: /^Payment received from / }).click();
+  await theirs.getByRole('button', { name: 'Yes, I received ৳45.50' }).click();
+  await expect(card).toHaveCount(0, { timeout: 15_000 });
+  const after = await call(testOwner, '/v1/owner/earnings');
+  expect((Number(after.at_garage) - Number(before.at_garage)).toFixed(2)).toBe('45.50');
+  expect(after.online).toBe(before.online);
+  await theirs.context().close();
+});
+
 test('nobody came: the space is given back, and the owner can correct it', async ({ page, browser, browserName }) => {
   test.setTimeout(60_000);
   const me = garagePayer(browserName);

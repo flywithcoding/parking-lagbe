@@ -6,13 +6,13 @@ import { supabase } from './supabase';
 // Supabase hands out the old channel for as long as it is still closing, so a new one waits for that.
 let closing: Promise<unknown> = Promise.resolve();
 
-/** Use it once at a time. The push only says "something changed"; the API stays the source of truth. */
-export function useLiveBookings(userId: string) {
+/** Use it once, for the whole website. The push only says "something changed"; the API stays the source of truth. */
+export function useLive(userId: string) {
   const queryClient = useQueryClient();
   useEffect(() => {
     let active = true;
     let channel: ReturnType<typeof supabase.channel> | undefined;
-    const refresh = () => queryClient.invalidateQueries({ queryKey: ['bookings'] });
+    const refresh = (...keys: string[]) => keys.forEach((key) => void queryClient.invalidateQueries({ queryKey: [key] }));
     async function listen() {
       await closing;
       await supabase.realtime.setAuth();
@@ -20,10 +20,12 @@ export function useLiveBookings(userId: string) {
       let joined = false;
       channel = supabase
         .channel(`user:${userId}`, { config: { private: true } })
-        .on('broadcast', { event: 'booking_changed' }, refresh)
+        .on('broadcast', { event: 'booking_changed' }, () => refresh('bookings'))
+        // Every message is about a booking, and for owners it is the only sign that one has changed.
+        .on('broadcast', { event: 'notification' }, () => refresh('notifications', 'bookings'))
         .subscribe((status) => {
           if (status !== 'SUBSCRIBED') return;
-          if (joined) refresh(); // back after a lost connection, which may have hidden a change
+          if (joined) refresh('notifications', 'bookings'); // back after a lost connection, which may have hidden a change
           joined = true;
         });
     }

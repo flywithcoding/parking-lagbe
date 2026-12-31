@@ -193,7 +193,7 @@ func TestOwnerDashboard(t *testing.T) {
 		code, m, text := call(p.ana, "GET", "/v1/bookings/summary", "")
 		want(code, 200, text)
 		next := m["next"].([]any)
-		if m["unpaid"] != 1.0 || m["active"] != 4.0 || m["completed"] != 1.0 || m["to_review"] != 0.0 || len(next) != 3 ||
+		if m["unpaid"] != 1.0 || m["active"] != 4.0 || m["completed"] != 1.0 || m["to_review"] != 0.0 || len(next) != 2 ||
 			next[0].(map[string]any)["id"] != unpaid || next[1].(map[string]any)["id"] != made.ID {
 			t.Error(text)
 		}

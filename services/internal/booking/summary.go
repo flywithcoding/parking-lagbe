@@ -14,7 +14,7 @@ type Summary struct {
 	Unpaid    int       `json:"unpaid"`
 	Completed int       `json:"completed"`
 	ToReview  int       `json:"to_review"`
-	Next      []Details `json:"next"`   // what needs the customer first is first
+	Next      []Details `json:"next"`   // at most two, and what needs the customer is first
 	Review    []Details `json:"review"` // the last one without a review, if any
 }
 
@@ -33,7 +33,7 @@ func (s *Store) Summary(ctx context.Context, userID string) (out Summary, err er
 	}
 	if out.Next, err = list[Details](s.DB.Query(ctx, selectDetails+`
 		where user_id = $1::uuid and (status in ('confirmed', 'in_progress') or `+stillUnpaid+`)
-		order by status <> 'pending_payment', status <> 'in_progress', start_time, id limit 3`, userID)); err != nil {
+		order by status <> 'pending_payment', status <> 'in_progress', start_time, id limit 2`, userID)); err != nil {
 		return out, err
 	}
 	out.Review, err = list[Details](s.DB.Query(ctx, selectDetails+`

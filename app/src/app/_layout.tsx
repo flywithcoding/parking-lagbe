@@ -7,6 +7,7 @@ import { Toaster } from '@/components/browser/Toaster';
 import { OfflineBar } from '@/components/ui/OfflineBar';
 import { newQueryClient } from '@/lib/queryClient';
 import { useSession } from '@/lib/session';
+import { useLive } from '@/lib/useLive';
 import { stackOptions } from '@/lib/web';
 import { colors } from '@/theme';
 
@@ -19,6 +20,7 @@ export default function RootLayout() {
   useEffect(() => (user ? () => queryClient.clear() : undefined), [user, queryClient]);
   return (
     <QueryClientProvider client={queryClient}>
+      {user && <Live userId={user} />}
       <View style={styles.app}>
         <OfflineBar />
         <Stack screenOptions={stackOptions} />
@@ -26,6 +28,12 @@ export default function RootLayout() {
       <Toaster />
     </QueryClientProvider>
   );
+}
+
+/** One connection for every page. */
+function Live({ userId }: { userId: string }) {
+  useLive(userId);
+  return null;
 }
 
 const styles = StyleSheet.create({
